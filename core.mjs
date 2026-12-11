@@ -18,7 +18,7 @@ export const MODEL_FILES = [
   'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx',
 ];
 export const MODEL_CACHE = 'ouchi-ipad-asr-models-20261210-v1';
-export const APP_CACHE = 'ouchi-ipad-asr-app-20261210-v1';
+export const APP_CACHE = 'ouchi-ipad-asr-app-20261211-v2';
 export const ML_DIR = './vendor/';
 export const WASM_FILES = ['ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm'];
 

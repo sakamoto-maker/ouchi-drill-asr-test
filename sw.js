@@ -1,4 +1,4 @@
-const CACHE = 'ouchi-ipad-asr-app-20261210-v1';
+const CACHE = 'ouchi-ipad-asr-app-20261211-v2';
 const root = self.registration.scope;
 const files = [
   './', './index.html', './style.css', './app.mjs', './core.mjs', './inference.mjs',
@@ -11,7 +11,14 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     // Sequential fetching avoids buffering all static files at once.
-    for (const url of files) await cache.add(new Request(url, { cache: 'reload' }));
+    for (const url of files) {
+      // The vendor versions are pinned. Reuse this release's existing runtime assets.
+      const existing = url.startsWith(new URL('./vendor/', root).href)
+        ? await caches.match(url, { cacheName: 'ouchi-ipad-asr-app-20261210-v1' })
+        : undefined;
+      if (existing) await cache.put(url, existing);
+      else await cache.add(new Request(url, { cache: 'reload' }));
+    }
     await self.skipWaiting();
   })());
 });

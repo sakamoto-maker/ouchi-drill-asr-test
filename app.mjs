@@ -11,6 +11,7 @@ let captureId = 0, recorderTimer;
 let startTime, stopTime, chunks = [], playbackURL, lastRun, runs = [], loads = [], savedRun;
 let currentFormat = '', progressFiles = new Map();
 const capabilityRows = new Map();
+const loadDiagnostics = new Map();
 
 for (const [index, question] of QUESTIONS.entries()) el('question').add(new Option(question.text, index));
 function setCapability(key, value) {
@@ -117,6 +118,21 @@ async function activateOffline() {
     el('offline-status').textContent = 'Service Workerの登録に失敗しました。';
   }
 }
+function reportLoad(data) {
+  const previous = loadDiagnostics.get(data.file);
+  const entry = { ...previous, ...data };
+  if (!entry.row) {
+    entry.row = document.createElement('li');
+    el('load-files').append(entry.row);
+  }
+  entry.row.textContent = [entry.file, entry.stage,
+    entry.bytes == null ? 'サイズ未取得' : entry.bytes.toLocaleString('ja-JP') + ' B',
+    entry.status == null ? 'HTTP 未取得' : 'HTTP ' + entry.status,
+    entry.detail,
+  ].filter(Boolean).join(' ｜ ');
+  loadDiagnostics.set(entry.file, entry);
+}
+
 function releaseWorker() {
   clearTimeout(workerTimer);
   worker?.terminate();
@@ -127,9 +143,17 @@ function releaseWorker() {
 function modelFailure(message) {
   const duringRun = phase === 'processing';
   releaseWorker();
-  el('model-status').textContent = 'モデルを解放しました。再読み込みできます。';
-  if (duringRun) { cleanCapture(); complete('', null, 'retry', message); }
-  else { showError(message); setPhase('idle'); }
+  if (duringRun) {
+    el('model-status').textContent = '認識に失敗したためモデルを解放しました。';
+    cleanCapture();
+    complete('', null, 'retry', message);
+  } else {
+    el('model-status').textContent = 'モデル読込に失敗しました。下の診断を確認して再試行できます。';
+    el('load-error').textContent = message;
+    el('load-diagnostics').open = true;
+    setPhase('idle');
+    void updateCache();
+  }
 }
 function loadModel() {
   showError('');
@@ -137,6 +161,13 @@ function loadModel() {
   activeModel = el('model').value;
   loadStarted = performance.now();
   progressFiles = new Map();
+  loadDiagnostics.clear();
+  el('load-files').replaceChildren();
+  el('load-error').textContent = '';
+  el('load-diagnostics').hidden = false;
+  el('load-diagnostics').open = true;
+  for (const file of MODEL_FILES) reportLoad({ file: MODELS[activeModel].id + '/' + file, stage: '待機中' });
+  reportLoad({ file: 'inference.mjs', stage: 'Module Worker 起動中' });
   el('progress').removeAttribute('value');
   el('model-status').textContent = activeModel + ' を準備中…';
   setPhase('loading');
@@ -145,6 +176,10 @@ function loadModel() {
   worker.onerror = event => modelFailure('認識Workerを停止しました。 ' + (event.message || 'Safariの互換性、空きメモリ、キャッシュを確認してください。'));
   worker.onmessageerror = () => modelFailure('認識Workerからの応答を読み取れませんでした。');
   worker.onmessage = ({ data }) => {
+    if (data.type === 'diagnostic') {
+      reportLoad({ file: 'inference.mjs', stage: 'Module Worker 起動済み' });
+      reportLoad(data);
+    }
     if (data.type === 'progress') updateProgress(data);
     if (data.type === 'loaded') {
       clearTimeout(workerTimer);

@@ -12,6 +12,7 @@
 <main>
 <header>
 <h1>おうちドリル 音声認識テスト</h1>
+<p>診断版 v1.1.0</p>
 <p>端末内で文字起こしします。まず成人またはダミー音声でお試しください。</p>
 </header>
 <div class="columns">
@@ -24,6 +25,11 @@
 <progress id="progress" max="100" value="0" aria-label="モデル取得進捗"></progress>
 <p id="model-status" role="status">読み込み前</p>
 <p id="cache-status"></p>
+<details id="load-diagnostics" hidden>
+<summary>モデル読込の診断</summary>
+<p id="load-error" role="alert"></p>
+<ol id="load-files"></ol>
+</details>
 <p id="offline-status">オフライン準備を確認中</p>
 <div class="buttons"><button id="unlock" disabled>tiny確認済み・baseを有効化</button><button id="clear-cache">モデルキャッシュを削除</button></div>
 </section>
