@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Whisper tiny WASM 512 MiB試験</title>
+<link rel="stylesheet" href="../style.css">
+<script type="module" src="./page.mjs"></script>
+</head>
+<body>
+<main>
+<h1>Whisper tiny WASM 512 MiB試験</h1>
+<p>共有メモリ・1スレッド。通常の音声認識テストのタブを閉じてから試してください。</p>
+<section>
+<div class="buttons"><button id="boot">1. WASM単独起動</button><button id="model" disabled>2. tiny初期化</button></div>
+<p><label for="audio">3. 成人・ダミーの音声ファイルを選択（WAV／M4A、20秒まで）</label>
+<input id="audio" type="file" accept="audio/*,.wav,.m4a" disabled></p>
+<div class="buttons"><button id="recognize" disabled>文字起こし</button><button id="release" disabled>Workerを終了</button></div>
+<p id="status" role="status">準備完了</p>
+<ol id="results" aria-label="試験結果"></ol>
+<p id="transcript" class="transcript" aria-label="文字起こし"></p>
+</section>
+</main>
+</body>
+</html>
