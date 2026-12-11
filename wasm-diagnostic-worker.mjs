@@ -15,13 +15,21 @@ async function step(stage, action) {
   }
 }
 self.onmessage = async ({ data: mode }) => {
-  self.postMessage({ ready: true });
+  self.postMessage({ ready: true, environment: {
+    crossOriginIsolated: self.crossOriginIsolated,
+    isSecureContext: self.isSecureContext,
+    SharedArrayBuffer: typeof SharedArrayBuffer,
+    Atomics: typeof Atomics,
+    WebAssembly: typeof WebAssembly,
+  } });
   try {
-    if (mode === 'memory') {
-      await step('共有線形メモリ確保（初期16 MiB、上限4 GiB）', () => {
-        const memory = new WebAssembly.Memory({ initial: 256, maximum: 65536, shared: true });
+    if (mode === 'memory' || typeof mode === 'object') {
+      const { shared, maxMiB } = mode === 'memory' ? { shared: true, maxMiB: 4096 } : mode;
+      const label = (shared ? '共有' : '非共有') + '線形メモリ確保（初期16 MiB、上限' + maxMiB + ' MiB）';
+      await step(label, () => {
+        const memory = new WebAssembly.Memory({ initial: 256, maximum: maxMiB * 16, shared });
         new Uint8Array(memory.buffer)[0] = 1;
-        return memory.buffer.byteLength.toLocaleString() + ' B';
+        return memory.buffer.byteLength.toLocaleString() + ' B ｜ ' + Object.prototype.toString.call(memory.buffer);
       });
     } else {
       let response;

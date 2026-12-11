@@ -11,9 +11,13 @@
 <body>
 <main>
 <h1>WASM起動診断</h1>
+<p>メモリ比較版</p>
 <section>
 <p>マイクやWhisperモデルを使わず、現在のWASMランタイムを確認します。音声認識テストのタブは閉じてから開始してください。</p>
-<div class="buttons"><button id="start" class="primary">診断を開始</button><button id="stop" disabled>診断を中止</button></div>
+<div class="buttons"><button id="start" class="primary">診断を開始</button><button id="matrix">メモリ10条件を比較</button><button id="stop" disabled>診断を中止</button></div>
+<p>メモリ比較では初期16 MiBのみ確保し、宣言上限までは拡張しません。</p>
+<p id="page-env"></p>
+<p id="worker-env"></p>
 <p id="status" role="status">開始前</p>
 <ol id="results" aria-label="診断結果"></ol>
 <p>診断用Workerは終了します。Safariがメモリを回収する正確な時点は確認できません。</p>
