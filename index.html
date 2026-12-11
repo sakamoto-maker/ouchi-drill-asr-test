@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>おうちドリル 音声認識テスト</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+<header>
+<h1>おうちドリル 音声認識テスト</h1>
+<p>端末内で文字起こしします。まず成人またはダミー音声でお試しください。</p>
+</header>
+<div class="columns">
+<section aria-labelledby="model-heading">
+<h2 id="model-heading">認識モデル</h2>
+<label for="model">モデル</label>
+<select id="model"><option value="tiny">Whisper tiny（多言語・8ビット）</option><option value="base" disabled>Whisper base（多言語・8ビット）</option></select>
+<div class="buttons"><button id="load" class="primary">モデルを読み込む</button><button id="release" disabled>モデルを解放</button></div>
+<p id="model-size"></p>
+<progress id="progress" max="100" value="0" aria-label="モデル取得進捗"></progress>
+<p id="model-status" role="status">読み込み前</p>
+<p id="cache-status"></p>
+<p id="offline-status">オフライン準備を確認中</p>
+<div class="buttons"><button id="unlock" disabled>tiny確認済み・baseを有効化</button><button id="clear-cache">モデルキャッシュを削除</button></div>
+</section>
+<section aria-labelledby="record-heading">
+<h2 id="record-heading">録音と文字起こし</h2>
+<label for="question">テスト問題</label>
+<select id="question"></select>
+<label for="speaker">音声区分</label>
+<select id="speaker"><option>成人</option><option>ダミー</option><option>5〜6歳（保護者確認済み）</option></select>
+<div class="buttons"><button id="start" class="primary" disabled>録音開始</button><button id="stop" disabled>録音終了</button><button id="play" disabled>録音を再生</button><button id="discard" disabled>録音・回答を消去</button></div>
+<p id="record-status" role="status">モデルを読み込むと録音できます。録音は最長20秒です。</p>
+<p id="format"></p>
+<p class="label">文字起こし</p><p id="transcript" class="transcript">—</p>
+<p id="grade" role="status"></p>
+<dl class="metrics">
+<div><dt>録音</dt><dd id="record-time">—</dd></div><div><dt>音声変換</dt><dd id="convert-time">—</dd></div>
+<div><dt>音声認識</dt><dd id="infer-time">—</dd></div><div><dt>終了から結果表示</dt><dd id="total-time">—</dd></div>
+</dl>
+<audio id="audio" hidden></audio>
+</section>
+</div>
+<section aria-labelledby="log-heading">
+<h2 id="log-heading">検証記録</h2>
+<label for="device-name">端末名（任意）</label><input id="device-name" placeholder="例　iPad Pro 10.5 / iPadOS 17.7.11" autocomplete="off">
+<label for="expected">期待する文字起こし（任意）</label><input id="expected" placeholder="例　あかです" autocomplete="off">
+<p id="accuracy"></p>
+<p id="run-count">記録なし</p>
+<label class="check"><input id="include-text" type="checkbox"> コピー用記録に期待文と文字起こしを含める</label>
+<p class="hint">本文を含める場合は、コピー先と端末間クリップボードの同期設定を保護者が確認してください。</p>
+<div class="buttons"><button id="save-run" disabled>今回の結果を記録</button><button id="copy" disabled>記録をコピー</button><button id="clear-runs" disabled>記録を全消去</button></div>
+<p id="copy-status" role="status"></p>
+<textarea id="copy-fallback" hidden readonly rows="8" aria-label="手動コピー用の記録"></textarea>
+</section>
+<details>
+<summary>端末情報とブラウザ機能</summary>
+<button id="mic-check">マイク許可を確認</button>
+<dl id="capabilities" class="details"></dl>
+</details>
+<p id="error" role="alert" hidden></p>
+</main>
+</body>
+</html>

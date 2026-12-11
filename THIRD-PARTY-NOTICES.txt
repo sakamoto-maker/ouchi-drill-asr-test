@@ -1,0 +1,20 @@
+Third-party software and model notices
+
+OpenAI Whisper code and original weights: MIT; copyright (c) 2022 OpenAI.
+License: models/Whisper-LICENSE.txt
+https://github.com/openai/whisper
+
+Xenova Whisper multilingual ONNX distributions: Apache-2.0 as indicated by the upstream model cards.
+License: models/Xenova/LICENSE.txt
+The upstream ONNX distributions were repackaged here by selecting their 8-bit quantized weights and matching configuration. These files are copied verbatim, with no local edits.
+tiny: https://huggingface.co/Xenova/whisper-tiny/tree/5332fcc35e32a33b86612b9a57a89be7906102b1
+base: https://huggingface.co/Xenova/whisper-base/tree/64da57285918e20ea79ea5c88eed7197933abaa8
+
+Transformers.js 3.5.2: Apache-2.0.
+License: vendor/transformers-LICENSE.txt
+https://github.com/huggingface/transformers.js/tree/3.5.2
+
+ONNX Runtime Web 1.22.0-dev.20250409-89f8206ba4 as bundled with Transformers.js 3.5.2: MIT; copyright Microsoft Corporation.
+License: vendor/onnxruntime-LICENSE.txt
+Notices: vendor/onnxruntime-ThirdPartyNotices.txt
+https://github.com/microsoft/onnxruntime
