@@ -102,7 +102,7 @@ async function activateOffline() {
   }
   const refreshStatus = async () => {
     try {
-      const cache = await caches.open(phase3 ? 'ouchi-asr-phase3-static-v2' : APP_CACHE);
+      const cache = await caches.open(phase3 ? 'ouchi-asr-phase3-static-v3' : APP_CACHE);
       const cached = await cache.match(wasmFile);
       el('offline-status').textContent = navigator.serviceWorker.controller?.scriptURL === new URL('./sw.js', location.href).href && cached
         ? 'ページ・ランタイムをキャッシュ済み。モデルを読み込んでから通信を切断してください。'

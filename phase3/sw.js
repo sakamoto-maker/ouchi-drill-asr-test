@@ -1,7 +1,7 @@
-const CACHE = 'ouchi-asr-phase3-static-v2';
+const CACHE = 'ouchi-asr-phase3-static-v3';
 const scope = self.registration.scope;
 const assets = new Set([
-  './', './index.html', './scoring.mjs', './inference-entry.mjs', '../style.css', '../app.mjs?phase3=2', '../core.mjs', '../inference.mjs?phase3=2',
+  './', './index.html', './scoring.mjs', './inference-entry.mjs', '../style.css', '../app.mjs?phase3=3', '../core.mjs', '../inference.mjs?phase3=3',
   '../vendor/transformers.min.js', '../phase2/ort-wasm-simd-threaded.jsep.mjs',
   '../phase2/ort-wasm-simd-threaded.jsep.wasm',
 ].map(path => new URL(path, scope).href));

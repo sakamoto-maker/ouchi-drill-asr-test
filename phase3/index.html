@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
 <title>おうちドリル 音声認識テスト</title>
 <link rel="stylesheet" href="../style.css">
-<script type="module" src="../app.mjs?phase3=2"></script>
+<script type="module" src="../app.mjs?phase3=3"></script>
 </head>
 <body>
 <main>
@@ -20,7 +20,7 @@
 <h2 id="model-heading">認識モデル</h2>
 <label for="model">モデル</label>
 <select id="model"><option value="tiny">Whisper tiny（多言語・8ビット）</option><option value="base" disabled>Whisper base（多言語・8ビット）</option></select>
-<div class="buttons"><button id="load" class="primary">モデルを読み込む</button><button id="release" disabled>モデルを解放</button></div>
+<div class="buttons"><button id="load" disabled class="primary">モデルを読み込む</button><button id="release" disabled>モデルを解放</button></div>
 <p id="model-size"></p>
 <progress id="progress" max="100" value="0" aria-label="モデル取得進捗"></progress>
 <p id="model-status" role="status">読み込み前</p>
