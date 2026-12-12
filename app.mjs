@@ -1,5 +1,8 @@
 import { accuracy, APP_CACHE, grade, hasVoice, MODEL_CACHE, MODEL_FILES, MODELS, QUESTIONS } from './core.mjs';
 
+const phase3 = document.documentElement.dataset.trial === 'phase3';
+const trial = phase3 ? await import('./phase3/scoring.mjs') : null;
+const wasmFile = phase3 ? '../phase2/ort-wasm-simd-threaded.jsep.wasm' : './vendor/ort-wasm-simd-threaded.jsep.wasm';
 const el = id => document.getElementById(id);
 const fmt = ms => ms == null ? '—' : (ms / 1000).toFixed(2) + ' 秒';
 const mb = bytes => (bytes / 1e6).toFixed(1) + ' MB';
@@ -13,7 +16,7 @@ let currentFormat = '', progressFiles = new Map();
 const capabilityRows = new Map();
 const loadDiagnostics = new Map();
 
-for (const [index, question] of QUESTIONS.entries()) el('question').add(new Option(question.text, index));
+for (const [index, question] of (trial?.questions ?? QUESTIONS).entries()) el('question').add(new Option(question.text, index));
 function setCapability(key, value) {
   if (!capabilityRows.has(key)) {
     const row = document.createElement('div');
@@ -68,6 +71,7 @@ function refresh() {
   el('clear-cache').disabled = !idle || !window.caches;
   el('mic-check').disabled = !idle || !navigator.mediaDevices?.getUserMedia;
   el('question').disabled = !idle;
+  if (phase3) el('confirmed').disabled = !idle || !lastRun?.transcript || lastRun === savedRun;
   el('speaker').disabled = !idle;
   el('start').disabled = !idle || !ready || !micAvailable;
   el('stop').disabled = phase !== 'recording';
@@ -85,7 +89,7 @@ async function updateCache() {
   const indicator = el('cache-status');
   try {
     const cache = await caches.open(MODEL_CACHE);
-    const found = await Promise.all(MODEL_FILES.map(file => cache.match('./models/' + model.id + '/' + file)));
+    const found = await Promise.all(MODEL_FILES.map(file => cache.match(new URL('./models/' + model.id + '/' + file, import.meta.url).href)));
     if (MODELS[el('model').value] === model) indicator.textContent = '選択モデルのキャッシュ ' + found.filter(Boolean).length + '/' + MODEL_FILES.length + ' ファイル';
   } catch {
     indicator.textContent = 'モデルキャッシュを利用できません。';
@@ -98,9 +102,9 @@ async function activateOffline() {
   }
   const refreshStatus = async () => {
     try {
-      const cache = await caches.open(APP_CACHE);
-      const cached = await cache.match('./vendor/ort-wasm-simd-threaded.jsep.wasm');
-      el('offline-status').textContent = navigator.serviceWorker.controller && cached
+      const cache = await caches.open(phase3 ? 'ouchi-asr-phase3-static-v2' : APP_CACHE);
+      const cached = await cache.match(wasmFile);
+      el('offline-status').textContent = navigator.serviceWorker.controller?.scriptURL === new URL('./sw.js', location.href).href && cached
         ? 'ページ・ランタイムをキャッシュ済み。モデルを読み込んでから通信を切断してください。'
         : 'ページ・ランタイムのキャッシュを準備中';
     } catch {
@@ -171,7 +175,7 @@ function loadModel() {
   el('progress').removeAttribute('value');
   el('model-status').textContent = activeModel + ' を準備中…';
   setPhase('loading');
-  try { worker = new Worker(new URL('./inference.mjs', import.meta.url), { type: 'module' }); }
+  try { worker = new Worker(new URL(phase3 ? './phase3/inference-entry.mjs' : './inference.mjs', import.meta.url), { type: 'module' }); }
   catch (error) { modelFailure('Workerを起動できません。 ' + error.message); return; }
   worker.onerror = event => modelFailure('認識Workerを停止しました。 ' + (event.message || 'Safariの互換性、空きメモリ、キャッシュを確認してください。'));
   worker.onmessageerror = () => modelFailure('認識Workerからの応答を読み取れませんでした。');
@@ -205,7 +209,7 @@ function loadModel() {
     }
   };
   workerTimer = setTimeout(() => modelFailure('読み込みが3分以内に完了しませんでした。接続と空き容量を確認してください。'), 180000);
-  worker.postMessage({ type: 'load', model: activeModel });
+  worker.postMessage({ type: 'load', model: activeModel, phase3 });
 }
 function updateProgress(data) {
   if (!data.file || !data.total || !data.file.endsWith('.onnx')) return;
@@ -240,6 +244,7 @@ function clearAnswer() {
   el('transcript').textContent = '—';
   el('grade').textContent = '';
   el('format').textContent = '';
+  if (phase3) { el('confirmed').checked = false; el('grade-time').textContent = '—'; }
   for (const id of ['record-time', 'convert-time', 'infer-time', 'total-time']) el(id).textContent = '—';
   updateAccuracy();
 }
@@ -394,7 +399,12 @@ async function finishRecording() {
   }
 }
 function complete(text, inference, forced, error = '', conversion = null, note = '') {
-  const result = forced ? grade('', Number(el('question').value)) : grade(text, Number(el('question').value));
+  const gradeStart = performance.now();
+  const questionIndex = Number(el('question').value);
+  const result = phase3 ? trial.evaluate(forced ? '' : text, questionIndex, false)
+    : grade(forced ? '' : text, questionIndex);
+  const gradeMs = performance.now() - gradeStart;
+  if (phase3) el('grade-time').textContent = gradeMs.toFixed(2) + ' ms';
   el('transcript').textContent = text || '—';
   el('grade').textContent = result.label;
   el('infer-time').textContent = fmt(inference);
@@ -409,6 +419,7 @@ function complete(text, inference, forced, error = '', conversion = null, note =
     conversionMs: conversion == null ? Number(el('convert-time').dataset.ms) || null : Math.round(conversion),
     inferenceMs: inference == null ? null : Math.round(inference),
     transcript: text, grade: result.code, error: Boolean(error),
+    ...(phase3 ? { gradeMs, questionIndex, confirmed: false } : {}),
     note: note || (error ? '処理エラー（ページ内表示を確認）' : ''),
   };
   const run = lastRun;
@@ -496,8 +507,8 @@ el('release').onclick = () => {
   el('progress').value = 0;
   refresh();
 };
-el('unlock').onclick = () => { el('model').options[1].disabled = false; refresh(); };
-el('clear-cache').onclick = async () => {
+if (!phase3) el('unlock').onclick = () => { el('model').options[1].disabled = false; refresh(); };
+if (!phase3) el('clear-cache').onclick = async () => {
   setPhase('maintenance');
   try { await caches.delete(MODEL_CACHE); await updateCache(); }
   catch { showError('モデルキャッシュを削除できませんでした。'); }
@@ -518,6 +529,13 @@ el('stop').onclick = requestStop;
 el('play').onclick = () => { audio.currentTime = 0; audio.play().catch(() => showError('録音を再生できませんでした。')); };
 el('discard').onclick = discard;
 el('expected').oninput = updateAccuracy;
+if (phase3) el('confirmed').onchange = () => {
+  if (!lastRun?.transcript) return;
+  lastRun.confirmed = el('confirmed').checked;
+  const checked = trial.evaluate(lastRun.transcript, lastRun.questionIndex, lastRun.confirmed);
+  lastRun.grade = checked.code;
+  el('grade').textContent = checked.label;
+};
 el('save-run').onclick = saveRun;
 el('copy').onclick = copyResults;
 el('include-text').onchange = clearCopy;

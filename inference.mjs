@@ -88,14 +88,19 @@ self.onmessage = async ({ data }) => {
       env.useFSCache = false;
       env.backends.onnx.wasm.numThreads = 1;
       env.backends.onnx.wasm.proxy = false;
-      env.backends.onnx.wasm.wasmPaths = vendorRoot;
+      env.backends.onnx.wasm.wasmPaths = data.phase3
+        ? {
+            mjs: new URL('./phase2/ort-wasm-simd-threaded.jsep.mjs', import.meta.url).href,
+            wasm: new URL('./phase2/ort-wasm-simd-threaded.jsep.wasm', import.meta.url).href,
+          }
+        : vendorRoot;
 
       let cache;
       try { cache = await caches.open(MODEL_CACHE); }
       catch (error) { diagnose('Cache API', 'キャッシュを利用できません', { detail: errorText(error) }); }
       env.useCustomCache = Boolean(cache);
       env.customCache = cacheAdapter(cache);
-      const model = MODELS[data.model];
+      const model = MODELS[data.phase3 ? 'tiny' : data.model];
       const keys = MODEL_FILES.map(file => new URL(model.id + '/' + file, modelRoot).href);
       const cacheCount = async () => (await Promise.all(keys.map(key => env.customCache.match(key)))).filter(Boolean).length;
       const before = await prepareFiles(cache, keys);

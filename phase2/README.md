@@ -28,3 +28,7 @@ ChromiumでWASM単独起動成功（16 MiB、約0.50秒）、tiny初期化成功
 
 [sample-aka.wav](sample-aka.wav) は「赤です」のみをOpen JTalkで生成した合成音声です。
 HTS Voice “NIT ATR503 M001” を使用しました。音声データの出典は [Open JTalk](https://open-jtalk.sourceforge.net/) です。Copyright 2003–2012 Nagoya Institute of Technology, Department of Computer Science および Copyright 2003–2008 Tokyo Institute of Technology, Interdisciplinary Graduate School of Science and Engineering。音声モデルは [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) です。配布するサンプルは合成したWAVで、音声モデルは同梱していません。
+
+## フェーズ2のiPad実機結果
+
+iPad Pro 10.5インチ、iPadOS 17.7.11、Safari。共有512 MiB・CPU 1スレッド・Whisper tinyで、WASM単独起動1995 ms、tiny初期化8531 ms、既存モデルキャッシュ7/7。機内モードON・Wi-Fi OFFで、sample-aka.wavの文字起こし処理が4800 msで完了。メモリ不足エラーは発生しなかった。期待文「赤です」に対して出力は「わかんないです」。同一音声でChromiumも同じ誤認識が発生したため、現段階でiPad固有の精度問題とは分類しない。次はフェーズ3で成人の直接録音を検証する。
