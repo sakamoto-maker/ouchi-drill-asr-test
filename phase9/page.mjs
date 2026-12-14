@@ -17,6 +17,8 @@ let cache, worker, timer, limit, stream, recorder, decoder, objectURL;
 let busy = false, cached = false, initialized = false, cold = true;
 let startAt, stopAt, reviewable = false, attempt = 0;
 let generation = 0;
+let recordingPending = false, inferencePending = false;
+const chunks = [];
 
 function log(message) {
   report.value += message + '\n';
@@ -30,7 +32,7 @@ function update() {
   get('start').disabled = !initialized || busy;
   get('stop').disabled = recorder?.state !== 'recording';
   get('release').disabled = !worker;
-  get('discard').disabled = (!objectURL && !busy) || !worker;
+  get('discard').disabled = !recordingPending && !objectURL;
   prompt.disabled = busy;
   for (const id of ['correct', 'incorrect', 'hold']) get(id).disabled = !reviewable || busy;
 }
@@ -44,10 +46,12 @@ function finish(message) {
 
 function clearAudio() {
   generation++;
+  recordingPending = inferencePending = false;
+  chunks.length = 0;
   clearTimeout(limit);
-  if (recorder?.state === 'recording') {
+  if (recorder) {
     recorder.onstop = recorder.ondataavailable = recorder.onerror = null;
-    recorder.stop();
+    if (recorder.state !== 'inactive') recorder.stop();
   }
   recorder = undefined;
   stream?.getTracks().forEach(track => track.stop());
@@ -135,10 +139,11 @@ get('init').onclick = () => {
   status.textContent = 'モデル初期化中…';
   update();
   try {
-    worker = new Worker(here('./worker.mjs'), { type: 'module' });
-    worker.onerror = event => fail('Worker', event.message);
-    worker.onmessageerror = () => fail('Worker', '結果を受信できません');
+    const activeWorker = worker = new Worker(here('./worker.mjs'), { type: 'module' });
+    worker.onerror = event => { if (worker === activeWorker) fail('Worker', event.message); };
+    worker.onmessageerror = () => { if (worker === activeWorker) fail('Worker', '結果を受信できません'); };
     worker.onmessage = ({ data }) => {
+      if (worker !== activeWorker) return;
       const receivedAt = performance.timeOrigin + performance.now();
       if (data.type === 'error') return fail(data.stage, data.detail + ' ｜ WASM ' + heap(data.heap));
       if (data.type === 'init') {
@@ -146,6 +151,7 @@ get('init').onclick = () => {
         log('モデル初期化・再初期化 ' + ms(data.ms) + ' ｜ WASM ' + heap(data.heap) + ' ｜ ' + mode());
         return finish('モデル初期化完了');
       }
+      inferencePending = recordingPending = false;
       const text = data.text;
       const match = !text ? '認識不能' : text === prompt.value ? '完全一致'
         : normalize(text) === normalize(prompt.value) ? '表記ゆれ一致' : '差異あり';
@@ -176,9 +182,10 @@ function stopRecording() {
   update();
 }
 
-async function convert(blob, context) {
+async function convert(blob, context, current) {
   // Phase 3: decode the actual recorder format and render 16 kHz mono.
   const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+  if (current !== generation) return;
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const offline = new Offline(1, Math.max(1, Math.ceil(decoded.duration * 16000)), 16000);
   const source = offline.createBufferSource();
@@ -191,6 +198,7 @@ async function convert(blob, context) {
 get('start').onclick = async () => {
   clearAudio();
   const current = generation;
+  recordingPending = true;
   busy = true;
   status.textContent = 'マイク許可を確認中…';
   update();
@@ -207,13 +215,13 @@ get('start').onclick = async () => {
     const mimeType = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']
       .find(type => MediaRecorder.isTypeSupported(type));
     const active = recorder = new MediaRecorder(input, mimeType ? { mimeType } : undefined);
-    const chunks = [];
-    active.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    active.ondataavailable = event => { if (current === generation && event.data.size) chunks.push(event.data); };
     active.onerror = event => fail('録音', String(event.error ?? 'MediaRecorderエラー'));
     active.onstop = async () => {
       const finalized = performance.now();
       try {
         if (current !== generation) return;
+        active.onstop = active.ondataavailable = active.onerror = null;
         recorder = undefined;
         const blob = new Blob(chunks, { type: active.mimeType || chunks[0]?.type });
         chunks.length = 0;
@@ -222,12 +230,13 @@ get('start').onclick = async () => {
         if (!blob.size) {
           get('result').textContent = '録音データなし ｜ 判定保留';
           log('録音データなし ｜ 判定保留');
+          recordingPending = false;
           return finish('音声が取得できませんでした。');
         }
         audio.src = objectURL = URL.createObjectURL(blob);
         audio.hidden = false;
         const converting = performance.now();
-        const pcm = await convert(blob, context);
+        const pcm = await convert(blob, context, current);
         if (current !== generation) return;
         log('音声変換 ' + ms(performance.now() - converting) + ' ｜ ' + blob.type);
         let energy = 0;
@@ -235,9 +244,11 @@ get('start').onclick = async () => {
         if (!pcm.length || !Number.isFinite(energy) || Math.sqrt(energy / pcm.length) < 0.002) {
           get('result').textContent = '無音または音量不足 ｜ 判定保留';
           log('無音または音量不足 ｜ 判定保留');
+          recordingPending = false;
           return finish('音声を確認してください。');
         }
         status.textContent = '文字起こし中…';
+        inferencePending = true;
         send({ type: 'run', pcm }, [pcm.buffer]);
       } catch (error) {
         if (current === generation) fail('録音データ処理', String(error));
@@ -265,7 +276,7 @@ get('release').onclick = () => {
   finish('モデルを解放しました。');
 };
 get('discard').onclick = () => {
-  if (busy) terminate();
+  if (inferencePending) terminate();
   else clearAudio();
   log('録音を破棄');
   finish('録音を破棄しました。');
