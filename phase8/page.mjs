@@ -111,6 +111,7 @@ function setTimer() {
 }
 
 function handle({ data }) {
+  const receivedAt = performance.timeOrigin + performance.now();
   if (data.type === 'error') {
     fail(data.stage, data.detail + ' ｜ WASM確保 ' + heap(data.heap));
     return;
@@ -129,8 +130,11 @@ function handle({ data }) {
   const prefix = data.index + '/' + data.count + ' ' + label + ' ｜ 「' + data.text + '」 ' + (matches ? '一致' : '不一致');
   status.textContent = prefix + ' ｜ 推論 ' + data.ms + ' ms';
   log(prefix);
-  const toDisplay = Math.max(0, Math.round(performance.timeOrigin + performance.now() - data.started));
-  log('音声変換 ' + data.conversionMs + ' ms ｜ 推論 ' + data.ms + ' ms ｜ 結果反映 ' + toDisplay + ' ms ｜ WASM確保 ' + heap(data.heap) + ' ｜ ' + mode());
+  const receiveMs = receivedAt - data.started;
+  const receiveTime = Number.isFinite(receiveMs) && receiveMs >= 0
+    ? Math.round(receiveMs) + ' ms'
+    : '取得不可';
+  log('音声変換 ' + data.conversionMs + ' ms ｜ 推論 ' + data.ms + ' ms ｜ 推論開始→結果受信 ' + receiveTime + ' ｜ WASM確保 ' + heap(data.heap) + ' ｜ ' + mode());
   if (data.index === data.count) {
     log('推論完了 ' + data.count + '/' + data.count + ' ｜ 一致 ' + correct + '/' + data.count);
     finish('推論完了 ' + data.count + '/' + data.count + '（一致 ' + correct + '件）');
