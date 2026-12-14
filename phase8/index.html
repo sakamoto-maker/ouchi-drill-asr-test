@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Whisper tiny 実機検証 | Phase 8</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./page.mjs"></script>
+</head>
+<body>
+<main>
+  <h1>Whisper tiny 実機検証</h1>
+  <p>Phase 8 <span id="version"></span> · FP32エンコーダー / q8デコーダー · WASM 512 MiB / CPU 1スレッド</p>
+  <p>既存の合成音声「赤です」を使います。モデルとプログラムの取得後は、機内モードで検証できます。</p>
+  <p id="network"></p>
+  <p id="cache">キャッシュを確認しています…</p>
+  <div class="actions">
+    <button id="prepare" disabled>1. 資産を取得・キャッシュ</button>
+    <button id="init" disabled>2. モデルを初期化</button>
+    <button data-count="1" disabled>3. 1回認識</button>
+    <button data-count="3" disabled>連続3回</button>
+    <button data-count="10" disabled>連続10回</button>
+  </div>
+  <p id="status" role="status">準備中…</p>
+  <h2>計測結果</h2>
+  <label for="report">端末情報を含むローカル記録</label>
+  <textarea id="report" readonly rows="12" spellcheck="false"></textarea>
+  <div class="actions">
+    <button id="copy">結果をコピー</button>
+    <button id="stop" disabled>モデルを解放</button>
+  </div>
+  <p id="copy-status" role="status"></p>
+</main>
+</body>
+</html>
